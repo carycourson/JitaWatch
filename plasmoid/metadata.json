@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Id": "com.scott.novamarket",
+        "Name": "Nova Market",
+        "Description": "Best Sell and best Buy for a watch list of EVE Online items",
+        "Icon": "office-chart-line",
+        "Authors": [
+            {
+                "Name": "Scott"
+            }
+        ],
+        "Category": "Online Services",
+        "Version": "1.0",
+        "Website": "https://github.com/carycourson/NovaMarket",
+        "License": "GPL-2.0+",
+        "EnabledByDefault": true
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

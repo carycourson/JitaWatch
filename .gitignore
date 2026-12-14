@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# QML/Qt
+*.qmlc
+*.jsc
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+.kateconfig
+.directory
