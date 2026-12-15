@@ -43,8 +43,6 @@ HISTORY_DAYS = 90               # how long history is kept
 DAYS_SHOWN = 7                  # lines under "Sold since downtime"
 SALES_PRINTED = 6               # latest sales listed by --print
 DOWNTIME_HOUR = 11              # EVE's day starts at downtime, 11:00 UTC
-OWN_REFRESH_SECONDS = 900       # own orders and sales are read every 15 minutes
-HISTORY_RETRY_SECONDS = 3600    # daily history is asked for once an hour at most
 
 # --- CCP ---
 ESI_URL = "https://esi.evetech.net/latest"
@@ -221,9 +219,6 @@ def open_database():
             region_id INTEGER, type_id INTEGER, day TEXT, average REAL, highest REAL,
             lowest REAL, volume INTEGER, order_count INTEGER,
             PRIMARY KEY (region_id, type_id, day));
-        CREATE TABLE IF NOT EXISTS history_asked (
-            region_id INTEGER, type_id INTEGER, at INTEGER,
-            PRIMARY KEY (region_id, type_id));
         CREATE TABLE IF NOT EXISTS readings (
             at INTEGER, place_id INTEGER, type_id INTEGER, best_sell REAL, sell_units INTEGER,
             best_buy REAL, buy_units INTEGER,
@@ -447,15 +442,10 @@ def update_history(db, place, item, now, problems):
     type_id = item["id"]
     newest = db.execute("SELECT MAX(day) FROM daily_history WHERE region_id = ? AND type_id = ?",
                         (region_id, type_id)).fetchone()[0]
-    asked = db.execute("SELECT at FROM history_asked WHERE region_id = ? AND type_id = ?",
-                       (region_id, type_id)).fetchone()
     yesterday = (utc(now) - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
     is_missing = newest is None or newest < yesterday
-    is_asked_lately = asked is not None and now - asked["at"] < HISTORY_RETRY_SECONDS
 
-    if is_missing and not is_asked_lately:
-        db.execute("INSERT OR REPLACE INTO history_asked VALUES (?, ?, ?)",
-                   (region_id, type_id, now))
+    if is_missing:
         try:
             days = esi_get(f"/markets/{region_id}/history/", type_id=type_id)
         except CCP_ERRORS as error:
@@ -593,31 +583,26 @@ def url_safe(raw):
 
 # --- OWN ORDERS AND SALES ---
 
-# CCP refreshes own orders every 20 minutes and the wallet every hour,
-# so they are read every 15 minutes instead of every run.
+# CCP refreshes own orders every 20 minutes and the wallet every hour.
+# A read in between gets the same answer back.
 def read_own(db, login, now, problems):
-    state = read_state(db)
-    is_new_pilot = state.get("character_id") != str(login["character_id"])
-    is_due = now - int(state.get("fetched", 0)) >= OWN_REFRESH_SECONDS
-
-    if is_new_pilot or is_due:
-        token = ""
-        try:
-            token = get_access_token(login)
-        except urllib.error.HTTPError as error:
-            problems.append(f"{login['name']}'s login was refused ({why_refused(error)}). "
-                            "Log in again with: novamarket --login")
-        if token != "":
-            pilot_id = login["character_id"]
-            corporation_id = esi_get(f"/characters/{pilot_id}/")["corporation_id"]
-            read_own_orders(db, pilot_id, corporation_id, token, problems)
-            read_own_transactions(db, pilot_id, corporation_id, token, problems)
-            corporation = lookup_names([corporation_id]).get(corporation_id, "")
-            save_state(db, "fetched", now)
-            save_state(db, "character_id", pilot_id)
-            save_state(db, "corporation_id", corporation_id)
-            save_state(db, "corporation", corporation)
-            save_state(db, "problems", json.dumps(problems))
+    token = ""
+    try:
+        token = get_access_token(login)
+    except urllib.error.HTTPError as error:
+        problems.append(f"{login['name']}'s login was refused ({why_refused(error)}). "
+                        "Log in again with: novamarket --login")
+    if token != "":
+        pilot_id = login["character_id"]
+        corporation_id = esi_get(f"/characters/{pilot_id}/")["corporation_id"]
+        read_own_orders(db, pilot_id, corporation_id, token, problems)
+        read_own_transactions(db, pilot_id, corporation_id, token, problems)
+        corporation = lookup_names([corporation_id]).get(corporation_id, "")
+        save_state(db, "fetched", now)
+        save_state(db, "character_id", pilot_id)
+        save_state(db, "corporation_id", corporation_id)
+        save_state(db, "corporation", corporation)
+        save_state(db, "problems", json.dumps(problems))
 
 
 def read_own_orders(db, pilot_id, corporation_id, token, problems):
