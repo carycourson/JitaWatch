@@ -4,7 +4,7 @@
 
 Pick the items and the stations you care about and it shows the best Sell and best Buy price for each one, refreshed every five minutes. Log a pilot in and it adds your own open orders and what you sold each day.
 
-It is the companion to [NovaWeather](https://github.com/carycourson/NovaWeather) and uses the same look.
+Its style is borrowed from [NovaWeather](https://github.com/carycourson/NovaWeather).
 
 <img src="screenshot.png" alt="JitaWatch on the desktop" width="260">
 
@@ -24,7 +24,7 @@ It is the companion to [NovaWeather](https://github.com/carycourson/NovaWeather)
 
 * Click-to-Refresh: Instant update by clicking the station header.
 
-* Custom Design: Semi-transparent dark background (0.70 opacity) that matches NovaWeather.
+* Custom Design: Semi-transparent dark background (0.70 opacity) in the style of NovaWeather.
 
 ## 🛠️ Prerequisites
 
