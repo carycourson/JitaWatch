@@ -12,12 +12,12 @@ PlasmoidItem {
     Plasmoid.backgroundHints: "NoBackground"
     preferredRepresentation: fullRepresentation
 
-    // novamarket.py writes this file every five minutes
-    readonly property string readCommand: "cat \"$HOME/.local/share/novamarket/current.json\""
-    // Runs novamarket.py now instead of waiting for the timer
-    readonly property string fetchCommand: "systemctl --user start novamarket.service"
+    // jitawatch.py writes this file every five minutes
+    readonly property string readCommand: "cat \"$HOME/.local/share/jitawatch/current.json\""
+    // Runs jitawatch.py now instead of waiting for the timer
+    readonly property string fetchCommand: "systemctl --user start jitawatch.service"
     // Opens the config in the default text editor
-    readonly property string editCommand: "xdg-open \"$HOME/.config/novamarket/config.txt\""
+    readonly property string editCommand: "xdg-open \"$HOME/.config/jitawatch/config.txt\""
     // The time turns orange when the prices are older than this
     readonly property int staleMinutes: 15
 
@@ -423,12 +423,12 @@ PlasmoidItem {
                         PlasmaComponents.Label {
                             text: "Left"
                             color: "#AAAAAA"; font.pixelSize: 10; font.family: "DejaVu Sans"
-                            Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight
                         }
                         PlasmaComponents.Label {
                             text: "Days"
                             color: "#AAAAAA"; font.pixelSize: 10; font.family: "DejaVu Sans"
-                            Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight
                         }
                     }
                     PlasmaComponents.Label {
@@ -466,12 +466,12 @@ PlasmoidItem {
                                 PlasmaComponents.Label {
                                     text: root.formatShort(modelData.left)
                                     color: "#AAAAAA"; font.pixelSize: 12; font.family: "DejaVu Sans"
-                                    Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight
+                                    Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight
                                 }
                                 PlasmaComponents.Label {
                                     text: root.formatDays(modelData.our_days, modelData.market_days)
                                     color: "#AAAAAA"; font.pixelSize: 12; font.family: "DejaVu Sans"
-                                    Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight
+                                    Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight
                                 }
                             }
                         }

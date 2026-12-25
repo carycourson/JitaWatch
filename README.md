@@ -1,12 +1,12 @@
-# **NovaMarket**
+# **JitaWatch**
 
-**NovaMarket** is a market widget (Plasmoid) for the KDE Plasma 6 desktop that keeps EVE Online prices in view while you do something else.
+**JitaWatch** is a market widget (Plasmoid) for the KDE Plasma 6 desktop that keeps EVE Online prices in view while you do something else.
 
 Pick the items and the stations you care about and it shows the best Sell and best Buy price for each one, refreshed every five minutes. Log a pilot in and it adds your own open orders and what you sold each day.
 
 It is the companion to [NovaWeather](https://github.com/carycourson/NovaWeather) and uses the same look.
 
-<img src="screenshot.png" alt="NovaMarket on the desktop" width="260">
+<img src="screenshot.png" alt="JitaWatch on the desktop" width="260">
 
 ## 🌟 Features
 
@@ -41,19 +41,19 @@ It is the companion to [NovaWeather](https://github.com/carycourson/NovaWeather)
 1. Clone this repository.
 
 ```
-git clone https://github.com/carycourson/NovaMarket.git
+git clone https://github.com/carycourson/JitaWatch.git
 ```
 
 2. Run the installer.
 
 ```
-cd NovaMarket
+cd JitaWatch
 ./install.sh
 ```
 
 3. Right-click the desktop and choose Enter Edit Mode.
 
-4. Click Add Widgets, search for Nova Market, and drag it onto the desktop.
+4. Click Add Widgets, search for JitaWatch, and drag it onto the desktop.
 
 The widget starts with the eight minerals at the Amarr trade hub. Change that in the next section.
 
@@ -79,7 +79,7 @@ systemctl --user restart plasma-plasmashell.service
 
 ## ⚙️ Configuration
 
-Everything is in one file: `~/.config/novamarket/config.txt`
+Everything is in one file: `~/.config/jitawatch/config.txt`
 
 1. Right-click the widget and choose Edit Config.
 
@@ -138,7 +138,7 @@ esi-characters.read_corporation_roles.v1
 7. Run the login.
 
 ```
-novamarket --login
+jitawatch --login
 ```
 
 8. CCP's login page opens in your browser. Pick the pilot and approve.
@@ -147,9 +147,9 @@ novamarket --login
 
 **Good to know**
 
-* You log in on CCP's own page. NovaMarket never sees your password.
+* You log in on CCP's own page. JitaWatch never sees your password.
 
-* The login is kept in `~/.config/novamarket/login.json`, readable only by you. Run `novamarket --logout` to forget it.
+* The login is kept in `~/.config/jitawatch/login.json`, readable only by you. Run `jitawatch --logout` to forget it.
 
 * Corporation orders need the Accountant or Trader role. The corporation wallet needs Accountant or Junior Accountant. Without them you still get the pilot's own orders and sales.
 
@@ -170,15 +170,15 @@ novamarket --login
 ## 💻 Commands
 
 ```
-novamarket            # read the market once (the timer does this for you)
-novamarket --print    # read the market once and print it
-novamarket --login    # log a pilot in
-novamarket --logout   # forget the login
+jitawatch            # read the market once (the timer does this for you)
+jitawatch --print    # read the market once and print it
+jitawatch --login    # log a pilot in
+jitawatch --logout   # forget the login
 ```
 
 ## 🗃️ History
 
-Everything is kept for 90 days in `~/.local/share/novamarket/market.db` (SQLite).
+Everything is kept for 90 days in `~/.local/share/jitawatch/market.db` (SQLite).
 
 * `readings`: Best Sell and best Buy, with the units on offer at each, for every item and location every five minutes.
 
@@ -191,14 +191,14 @@ Everything is kept for 90 days in `~/.local/share/novamarket/market.db` (SQLite)
 ## 📂 File Structure
 
 ```
-NovaMarket/
-├── novamarket.py               # Reads the market and saves it for the widget
+JitaWatch/
+├── jitawatch.py               # Reads the market and saves it for the widget
 ├── install.sh                  # Installs the three parts below
 ├── README.md                   # This file
 ├── screenshot.png
 ├── systemd/
-│   ├── novamarket.service      # Runs novamarket.py once
-│   └── novamarket.timer        # Every five minutes
+│   ├── jitawatch.service      # Runs jitawatch.py once
+│   └── jitawatch.timer        # Every five minutes
 └── plasmoid/
     ├── metadata.json           # KDE Plugin Registration info
     └── contents/
@@ -213,25 +213,25 @@ NovaMarket/
 2. Stop the timer.
 
 ```
-systemctl --user disable --now novamarket.timer
+systemctl --user disable --now jitawatch.timer
 ```
 
 3. Delete the installed files.
 
 ```
-rm ~/.local/bin/novamarket
-rm ~/.config/systemd/user/novamarket.service ~/.config/systemd/user/novamarket.timer
-rm -rf ~/.local/share/plasma/plasmoids/com.scott.novamarket
+rm ~/.local/bin/jitawatch
+rm ~/.config/systemd/user/jitawatch.service ~/.config/systemd/user/jitawatch.timer
+rm -rf ~/.local/share/plasma/plasmoids/com.scott.jitawatch
 ```
 
 4. Delete your config and history, if you don't want them any more.
 
 ```
-rm -rf ~/.config/novamarket ~/.local/share/novamarket
+rm -rf ~/.config/jitawatch ~/.local/share/jitawatch
 ```
 
 ## 📄 License
 
 This project is licensed under the **GPL-2.0+** License. Feel free to fork, modify, and share!
 
-EVE Online is a trademark of CCP hf. NovaMarket is not affiliated with or endorsed by CCP.
+EVE Online is a trademark of CCP hf. JitaWatch is not affiliated with or endorsed by CCP.

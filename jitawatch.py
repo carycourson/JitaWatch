@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 #
-# Nova Market
+# JitaWatch
 #
 # Reads EVE Online market prices for the items and places in the config file
 # and saves them where the desktop widget picks them up.
 #
-#   novamarket            read the market once (the timer runs this every 5 minutes)
-#   novamarket --print    read the market once and print what was found
-#   novamarket --login    log a pilot in, to add your own orders and sales
-#   novamarket --logout   forget that login
+#   jitawatch            read the market once (the timer runs this every 5 minutes)
+#   jitawatch --print    read the market once and print what was found
+#   jitawatch --login    log a pilot in, to add your own orders and sales
+#   jitawatch --logout   forget that login
 #
 # Everything comes from CCP's public API (ESI). Prices need no login.
 
@@ -31,9 +31,9 @@ import webbrowser
 
 # --- FILES ---
 HOME = pathlib.Path.home()
-CONFIG_FILE = HOME / ".config/novamarket/config.txt"    # the one file you edit
-LOGIN_FILE = HOME / ".config/novamarket/login.json"     # written by --login
-DATA_FOLDER = HOME / ".local/share/novamarket"
+CONFIG_FILE = HOME / ".config/jitawatch/config.txt"    # the one file you edit
+LOGIN_FILE = HOME / ".config/jitawatch/login.json"     # written by --login
+DATA_FOLDER = HOME / ".local/share/jitawatch"
 WIDGET_FILE = DATA_FOLDER / "current.json"              # what the widget shows
 DATABASE_FILE = DATA_FOLDER / "market.db"               # the history
 LOCK_FILE = DATA_FOLDER / "lock"
@@ -51,7 +51,7 @@ LOGIN_URL = "https://login.eveonline.com/v2/oauth/authorize"
 TOKEN_URL = "https://login.eveonline.com/v2/oauth/token"
 CALLBACK_PORT = 8635
 CALLBACK_URL = f"http://localhost:{CALLBACK_PORT}/callback"
-USER_AGENT = "nova-market/1.0"
+USER_AGENT = "jitawatch/1.0"
 SCOPES = [
     "esi-markets.read_corporation_orders.v1",
     "esi-wallet.read_corporation_wallets.v1",
@@ -66,7 +66,7 @@ TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"   # how CCP writes a time
 # What can go wrong talking to CCP: no network, a timeout, or an answer that isn't JSON
 CCP_ERRORS = (urllib.error.URLError, TimeoutError, ValueError)
 
-DEFAULT_CONFIG = """# Nova Market config
+DEFAULT_CONFIG = """# JitaWatch config
 #
 # Save the file and the widget picks up the change within five minutes.
 # Click the widget's header to refresh right away.
@@ -75,7 +75,7 @@ DEFAULT_CONFIG = """# Nova Market config
 [login]
 # Only needed to show your own orders and sales. Leave it empty for prices only.
 #   1. Paste the Client ID of your EVE application after the = sign.
-#   2. Run:  novamarket --login
+#   2. Run:  jitawatch --login
 # The README shows how to get a Client ID.
 client id =
 
@@ -457,7 +457,7 @@ def update_history(db, region_id, type_id, label, now, problems):
 
 
 # --- LOGIN ---
-# Logging in happens on CCP's own page in the browser, so Nova Market never sees
+# Logging in happens on CCP's own page in the browser, so JitaWatch never sees
 # a password. CCP sends back a code, the code is swapped for a token, and the
 # token is kept in LOGIN_FILE so the login only has to be done once.
 
@@ -590,7 +590,7 @@ def read_own(db, login, now, problems):
         token = get_access_token(login)
     except urllib.error.HTTPError as error:
         problems.append(f"{login['name']}'s login was refused ({why_refused(error)}). "
-                        "Log in again with: novamarket --login")
+                        "Log in again with: jitawatch --login")
     if token != "":
         pilot_id = login["character_id"]
         corporation_id = esi_get(f"/characters/{pilot_id}/")["corporation_id"]
@@ -978,7 +978,7 @@ def main():
             print_market(market)
 
     else:
-        sys.exit("Usage: novamarket [--print | --login | --logout]")
+        sys.exit("Usage: jitawatch [--print | --login | --logout]")
 
 
 if __name__ == "__main__":

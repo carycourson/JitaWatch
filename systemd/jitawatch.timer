@@ -1,5 +1,5 @@
 [Unit]
-Description=Nova Market: read the market every five minutes
+Description=JitaWatch: read the market every five minutes
 
 [Timer]
 OnBootSec=1min
