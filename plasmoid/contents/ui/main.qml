@@ -108,6 +108,70 @@ PlasmoidItem {
         return n.toLocaleString(Qt.locale("en_US"), 'f', 2);
     }
 
+    // Our orders' prices in thousands, to four figures: 3,275,000 -> "3,275K",
+    // 287,500 -> "287.5K", 17,500 -> "17.5K", 395 -> "0.395K"
+    function formatThousands(value) {
+        if (value === null || value === undefined) return "--";
+        var k = Number(value) / 1e3;
+        var decimals = 0;
+        if (k > 0 && k < 1000) {
+            decimals = Math.max(0, 3 - Math.floor(Math.log(k) / Math.LN10));
+        }
+        var text = k.toLocaleString(Qt.locale("en_US"), 'f', decimals);
+        if (decimals > 0) {
+            text = text.replace(/\.?0+$/, "");
+        }
+        return text + "K";
+    }
+
+    // 3275000 -> "3,275,000.00", for the tooltips
+    function fullPrice(value) {
+        if (value === null || value === undefined) return "--";
+        return Number(value).toLocaleString(Qt.locale("en_US"), 'f', 2);
+    }
+
+    // "2026-12-21" or "2026-12-21T03:32:08Z" -> "Dec 21", the UTC day as written
+    // (a Date would move it to the local day)
+    function utcDay(text) {
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return months[Number(text.substring(5, 7)) - 1] + " " + text.substring(8, 10);
+    }
+
+    // The tooltip under an open order's name: its price, our last sale, the market's
+    function orderDetails(order) {
+        var lines = [];
+        lines.push("Price " + root.fullPrice(order.price) + ", " + order.left + " of " + order.total + " left");
+        if (order.beaten_by !== null) {
+            lines.push((order.is_buy ? "Higher buyer at " : "Cheaper seller at ") + root.fullPrice(order.beaten_by));
+        }
+        if (!order.is_buy) {
+            lines.push("Best buy order here: " + root.fullPrice(order.best_buy));
+        }
+        var ours = order.is_buy ? "Our last purchase: " : "Our last sale: ";
+        if (order.our_sale) {
+            lines.push(ours + root.utcDay(order.our_sale.at) + ", " + order.our_sale.quantity
+                       + " at " + root.fullPrice(order.our_sale.price));
+        } else {
+            lines.push(ours + "none in 90 days");
+        }
+        if (order.market_sale && order.is_buy) {
+            lines.push("Market: last traded " + root.utcDay(order.market_sale.day));
+        } else if (order.market_sale) {
+            lines.push("Market: " + root.utcDay(order.market_sale.day) + ", high "
+                       + root.fullPrice(order.market_sale.highest) + " over today's best buy");
+        } else {
+            lines.push("Market: no day over today's best buy in 90 days");
+        }
+        return lines.join("\n");
+    }
+
+    // Days since our last sale / since the market last bought from a seller: "3/1", "--/6"
+    function formatDays(ours, market) {
+        var left = (ours === null || ours === undefined) ? "--" : ours;
+        var right = (market === null || market === undefined) ? "--" : market;
+        return left + "/" + right;
+    }
+
     // 12,345,678 -> "12.3M" and 12,345 -> "12K", for units and ISK totals
     function formatShort(value) {
         if (value === null || value === undefined) return "--";
@@ -312,12 +376,17 @@ PlasmoidItem {
                         PlasmaComponents.Label {
                             text: "Price"
                             color: "#AAAAAA"; font.pixelSize: 10; font.family: "DejaVu Sans"
-                            Layout.preferredWidth: 76; horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight
                         }
                         PlasmaComponents.Label {
                             text: "Left"
                             color: "#AAAAAA"; font.pixelSize: 10; font.family: "DejaVu Sans"
-                            Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight
+                        }
+                        PlasmaComponents.Label {
+                            text: "Days"
+                            color: "#AAAAAA"; font.pixelSize: 10; font.family: "DejaVu Sans"
+                            Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight
                         }
                     }
                     PlasmaComponents.Label {
@@ -328,26 +397,40 @@ PlasmoidItem {
                     Repeater {
                         model: root.account ? root.account.orders : []
 
-                        delegate: RowLayout {
+                        delegate: PlasmaCore.ToolTipArea {
                             width: content.width
-                            spacing: 6
+                            height: orderRow.implicitHeight
+                            mainText: (modelData.is_buy ? "Buy " : "") + modelData.name
+                            subText: root.orderDetails(modelData)
+                            textFormat: Text.PlainText
 
-                            PlasmaComponents.Label {
-                                text: (modelData.is_buy ? "Buy " : "") + modelData.name
-                                color: "white"; font.pixelSize: 12; font.family: "DejaVu Sans"
-                                Layout.fillWidth: true; wrapMode: Text.NoWrap; elide: Text.ElideRight
-                            }
-                            PlasmaComponents.Label {
-                                text: (modelData.beaten_by === null ? "" : (modelData.is_buy ? "▲ " : "▼ "))
-                                      + root.formatPrice(modelData.price)
-                                color: modelData.beaten_by === null ? "white" : "#FF9F00"
-                                font.pixelSize: 12; font.family: "DejaVu Sans"
-                                Layout.preferredWidth: 76; horizontalAlignment: Text.AlignRight
-                            }
-                            PlasmaComponents.Label {
-                                text: root.formatShort(modelData.left)
-                                color: "#AAAAAA"; font.pixelSize: 12; font.family: "DejaVu Sans"
-                                Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight
+                            RowLayout {
+                                id: orderRow
+                                anchors.fill: parent
+                                spacing: 6
+
+                                PlasmaComponents.Label {
+                                    text: (modelData.is_buy ? "Buy " : "") + modelData.name
+                                    color: "white"; font.pixelSize: 12; font.family: "DejaVu Sans"
+                                    Layout.fillWidth: true; wrapMode: Text.NoWrap; elide: Text.ElideRight
+                                }
+                                PlasmaComponents.Label {
+                                    text: (modelData.beaten_by === null ? "" : (modelData.is_buy ? "▲ " : "▼ "))
+                                          + root.formatThousands(modelData.price)
+                                    color: modelData.beaten_by === null ? "white" : "#FF9F00"
+                                    font.pixelSize: 12; font.family: "DejaVu Sans"
+                                    Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight
+                                }
+                                PlasmaComponents.Label {
+                                    text: root.formatShort(modelData.left)
+                                    color: "#AAAAAA"; font.pixelSize: 12; font.family: "DejaVu Sans"
+                                    Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight
+                                }
+                                PlasmaComponents.Label {
+                                    text: root.formatDays(modelData.our_days, modelData.market_days)
+                                    color: "#AAAAAA"; font.pixelSize: 12; font.family: "DejaVu Sans"
+                                    Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight
+                                }
                             }
                         }
                     }

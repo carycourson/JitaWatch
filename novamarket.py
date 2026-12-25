@@ -42,6 +42,7 @@ LOCK_FILE = DATA_FOLDER / "lock"
 HISTORY_DAYS = 90               # how long history is kept
 DAYS_SHOWN = 7                  # lines under "Sold since downtime"
 SALES_PRINTED = 6               # latest sales listed by --print
+PAID_A_SELLER = 1.05            # a day's top price this far over the best buy order: somebody bought from a seller
 DOWNTIME_HOUR = 11              # EVE's day starts at downtime, 11:00 UTC
 
 # --- CCP ---
@@ -374,7 +375,7 @@ def read_price(db, place, item, now, problems):
     price = {"name": item["name"], "sell": None, "sell_units": 0, "buy": None, "buy_units": 0}
     try:
         orders = get_market_orders(place["region_id"], item["id"])
-        update_history(db, place, item, now, problems)
+        update_history(db, place["region_id"], item["id"], f"{item['name']} at {place['name']}", now, problems)
         price.update(best_prices(orders, place))
         db.execute("INSERT OR REPLACE INTO readings VALUES (?, ?, ?, ?, ?, ?, ?)",
                    (now, place["id"], item["id"], price["sell"], price["sell_units"],
@@ -437,9 +438,7 @@ def units_at_price(orders, price):
 
 # CCP keeps one line a day per item and region: average, high, low and volume.
 # A new line comes out once a day, so only ask when yesterday's is missing.
-def update_history(db, place, item, now, problems):
-    region_id = place["region_id"]
-    type_id = item["id"]
+def update_history(db, region_id, type_id, label, now, problems):
     newest = db.execute("SELECT MAX(day) FROM daily_history WHERE region_id = ? AND type_id = ?",
                         (region_id, type_id)).fetchone()[0]
     yesterday = (utc(now) - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
@@ -449,7 +448,7 @@ def update_history(db, place, item, now, problems):
         try:
             days = esi_get(f"/markets/{region_id}/history/", type_id=type_id)
         except CCP_ERRORS as error:
-            problems.append(f"{item['name']} at {place['name']}: no daily history ({error})")
+            problems.append(f"{label}: no daily history ({error})")
             days = []
         for day in days:
             db.execute("INSERT OR REPLACE INTO daily_history VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -699,10 +698,17 @@ def build_own_view(db, login, now, problems):
     for order in orders:
         item_name = names.get(order["type_id"], "an item")
         beaten = None
+        best_buy = None
+        market_sale = None
         try:
-            beaten = beaten_by(order, get_market_orders(order["region_id"], order["type_id"]))
+            orders_on_market = get_market_orders(order["region_id"], order["type_id"])
+            beaten = beaten_by(order, orders_on_market)
+            best_buy = best_buy_at(order, orders_on_market)
+            update_history(db, order["region_id"], order["type_id"], item_name, now, problems)
+            market_sale = last_market_sale(db, order, best_buy)
         except CCP_ERRORS as error:
             problems.append(f"{item_name}: the market wasn't read ({error})")
+        our_sale = last_our_sale(db, order)
         shown_orders.append({
             "owner": order["owner"],
             "name": item_name,
@@ -713,6 +719,11 @@ def build_own_view(db, login, now, problems):
             "total": order["volume_total"],
             "issued": order["issued"],
             "beaten_by": beaten,
+            "best_buy": best_buy,
+            "our_sale": our_sale,
+            "our_days": days_since(our_sale["at"][:10] if our_sale else None, now),
+            "market_sale": market_sale,
+            "market_days": days_since(market_sale["day"] if market_sale else None, now),
         })
 
     shown_sales = []
@@ -755,6 +766,60 @@ def beaten_by(order, orders_on_market):
         elif not order["is_buy"] and min(rivals) < order["price"]:
             beaten = min(rivals)
     return beaten
+
+
+# Our last sale of the item (purchase, for a buy order): when, at what, how many.
+# None when not in the kept transactions.
+def last_our_sale(db, order):
+    row = db.execute("SELECT at, unit_price, quantity FROM transactions WHERE type_id = ? AND is_buy = ? "
+                     "ORDER BY at DESC LIMIT 1", (order["type_id"], order["is_buy"])).fetchone()
+    sale = None
+    if row is not None:
+        sale = {"at": row["at"], "price": row["unit_price"], "quantity": row["quantity"]}
+    return sale
+
+
+# The last day the market bought the item from a seller: the last day in the
+# order's region whose top price stood clear of today's best buy order at its
+# station. For a buy order: the last day it traded at all. None when not in the
+# kept history.
+def last_market_sale(db, order, best_buy):
+    floor = 0
+    if not order["is_buy"] and best_buy is not None:
+        floor = best_buy * PAID_A_SELLER
+    row = db.execute("SELECT day, highest, volume FROM daily_history WHERE region_id = ? AND type_id = ? "
+                     "AND volume > 0 AND highest > ? ORDER BY day DESC LIMIT 1",
+                     (order["region_id"], order["type_id"], floor)).fetchone()
+    sale = None
+    if row is not None:
+        sale = {"day": row["day"], "highest": row["highest"], "volume": row["volume"]}
+    return sale
+
+
+# Whole days from a date ("2026-12-21") to today, UTC. CCP's daily history ends
+# yesterday, so a market day is at least 1 old.
+def days_since(day, now):
+    days = None
+    if day is not None:
+        days = (utc(now).date() - datetime.date.fromisoformat(day)).days
+    return days
+
+
+# The highest buy order someone at our order's station can sell to
+def best_buy_at(order, orders_on_market):
+    system_id = None
+    for other in orders_on_market:
+        if other["location_id"] == order["location_id"]:
+            system_id = other["system_id"]
+    place = {"kind": "station", "id": order["location_id"], "system_id": system_id}
+    buys = []
+    for other in orders_on_market:
+        if other["is_buy_order"] and buy_order_reaches(other, place):
+            buys.append(other["price"])
+    best = None
+    if len(buys) > 0:
+        best = max(buys)
+    return best
 
 
 # ISK sold in each of the last few days, today first.
