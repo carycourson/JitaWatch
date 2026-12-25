@@ -165,6 +165,43 @@ PlasmoidItem {
         return lines.join("\n");
     }
 
+    // The tooltip on a day's line: what sold, largest first, as a table so the
+    // ISK, the names and the units line up. Past the first few, the rest are
+    // added up on one line.
+    readonly property int salesListed: 15
+    function dayDetails(day) {
+        var sales = day.sales || [];
+        var rows = [];
+        var restIsk = 0;
+        for (var i = 0; i < sales.length; i++) {
+            if (i < root.salesListed) {
+                rows.push(root.saleRow(root.formatShort(sales[i].isk), root.escaped(sales[i].name),
+                                       "\u00d7" + sales[i].quantity.toLocaleString(Qt.locale("en_US"), 'f', 0)));
+            } else {
+                restIsk += sales[i].isk;
+            }
+        }
+        if (sales.length > root.salesListed) {
+            rows.push(root.saleRow(root.formatShort(restIsk), "and " + (sales.length - root.salesListed) + " more items", ""));
+        }
+        var text = "Nothing sold";
+        if (rows.length > 0) {
+            text = "<table cellspacing='0' cellpadding='0'>" + rows.join("") + "</table>";
+        }
+        return text;
+    }
+
+    function saleRow(isk, name, units) {
+        return "<tr><td align='right' nowrap>" + isk + "</td><td style='white-space:nowrap'>&nbsp;&nbsp;" + name
+               + "</td><td align='right' nowrap>&nbsp;&nbsp;" + units + "</td></tr>";
+    }
+
+    // Item names go into the tooltip's table as text, not markup, and on one line
+    // (the table otherwise breaks a long name at a space)
+    function escaped(text) {
+        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;");
+    }
+
     // Days since our last sale / since the market last bought from a seller: "3/1", "--/6"
     function formatDays(ours, market) {
         var left = (ours === null || ours === undefined) ? "--" : ours;
@@ -455,24 +492,34 @@ PlasmoidItem {
                     Repeater {
                         model: root.account ? (root.account.sold_days || []) : []
 
-                        delegate: RowLayout {
+                        delegate: PlasmaCore.ToolTipArea {
                             width: content.width
-                            spacing: 6
+                            height: dayRow.implicitHeight
+                            mainText: root.dayName(modelData.from) + " " + root.dayDate(modelData.from)
+                                      + ": " + root.formatShort(modelData.sold) + " sold"
+                            subText: root.dayDetails(modelData)
+                            textFormat: Text.RichText
 
-                            PlasmaComponents.Label {
-                                text: root.dayName(modelData.from)
-                                color: "white"; font.pixelSize: 12; font.family: "DejaVu Sans"
-                                Layout.preferredWidth: 28
-                            }
-                            PlasmaComponents.Label {
-                                text: root.dayDate(modelData.from)
-                                color: "white"; font.pixelSize: 12; font.family: "DejaVu Sans"
-                                Layout.fillWidth: true; wrapMode: Text.NoWrap; elide: Text.ElideRight
-                            }
-                            PlasmaComponents.Label {
-                                text: root.formatShort(modelData.sold)
-                                color: "#FF9F00"; font.pixelSize: 12; font.family: "DejaVu Sans"
-                                Layout.preferredWidth: 76; horizontalAlignment: Text.AlignRight
+                            RowLayout {
+                                id: dayRow
+                                anchors.fill: parent
+                                spacing: 6
+
+                                PlasmaComponents.Label {
+                                    text: root.dayName(modelData.from)
+                                    color: "white"; font.pixelSize: 12; font.family: "DejaVu Sans"
+                                    Layout.preferredWidth: 28
+                                }
+                                PlasmaComponents.Label {
+                                    text: root.dayDate(modelData.from)
+                                    color: "white"; font.pixelSize: 12; font.family: "DejaVu Sans"
+                                    Layout.fillWidth: true; wrapMode: Text.NoWrap; elide: Text.ElideRight
+                                }
+                                PlasmaComponents.Label {
+                                    text: root.formatShort(modelData.sold)
+                                    color: "#FF9F00"; font.pixelSize: 12; font.family: "DejaVu Sans"
+                                    Layout.preferredWidth: 76; horizontalAlignment: Text.AlignRight
+                                }
                             }
                         }
                     }

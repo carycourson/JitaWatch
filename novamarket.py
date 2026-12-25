@@ -822,8 +822,8 @@ def best_buy_at(order, orders_on_market):
     return best
 
 
-# ISK sold in each of the last few days, today first.
-# An EVE day runs from one downtime to the next.
+# ISK sold in each of the last few days, today first, with what sold: one line
+# per item, largest first. An EVE day runs from one downtime to the next.
 def sold_by_day(db, now):
     today = utc(now).replace(hour=DOWNTIME_HOUR, minute=0, second=0, microsecond=0)
     if today.timestamp() > now:
@@ -837,8 +837,30 @@ def sold_by_day(db, now):
             "SELECT SUM(unit_price * quantity) FROM transactions "
             "WHERE is_buy = 0 AND at >= ? AND at < ?",
             (start.strftime(TIME_FORMAT), end.strftime(TIME_FORMAT))).fetchone()[0]
-        days.append({"from": start.strftime(TIME_FORMAT), "sold": round(sold or 0, 2)})
+        days.append({"from": start.strftime(TIME_FORMAT), "sold": round(sold or 0, 2),
+                     "sales": sales_between(db, start, end)})
+
+    ids = []
+    for day in days:
+        for sale in day["sales"]:
+            ids.append(sale["type_id"])
+    names = get_names(db, ids)
+    for day in days:
+        for sale in day["sales"]:
+            sale["name"] = names.get(sale["type_id"], "an item")
     return days
+
+
+# Our sales from start to end, added up per item, largest first
+def sales_between(db, start, end):
+    rows = db.execute(
+        "SELECT type_id, SUM(quantity) AS units, SUM(unit_price * quantity) AS isk FROM transactions "
+        "WHERE is_buy = 0 AND at >= ? AND at < ? GROUP BY type_id ORDER BY isk DESC",
+        (start.strftime(TIME_FORMAT), end.strftime(TIME_FORMAT))).fetchall()
+    sales = []
+    for row in rows:
+        sales.append({"type_id": row["type_id"], "quantity": row["units"], "isk": round(row["isk"], 2)})
+    return sales
 
 
 # --- ONE RUN ---
