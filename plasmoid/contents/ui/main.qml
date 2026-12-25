@@ -109,9 +109,14 @@ PlasmoidItem {
     }
 
     // Our orders' prices in thousands, to four figures: 3,275,000 -> "3,275K",
-    // 287,500 -> "287.5K", 17,500 -> "17.5K", 395 -> "0.395K"
+    // 287,500 -> "287.5K", 17,500 -> "17.5K", 395 -> "0.395K". Up to 100 they stay
+    // as they are, so a mineral reads "3.24", not "0.00324K".
+    readonly property real thousandsFrom: 100
     function formatThousands(value) {
         if (value === null || value === undefined) return "--";
+        if (Number(value) <= root.thousandsFrom) {
+            return Number(value).toLocaleString(Qt.locale("en_US"), 'f', 2);
+        }
         var k = Number(value) / 1e3;
         var decimals = 0;
         if (k > 0 && k < 1000) {
