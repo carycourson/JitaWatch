@@ -180,8 +180,8 @@ PlasmoidItem {
         var restIsk = 0;
         for (var i = 0; i < sales.length; i++) {
             if (i < root.salesListed) {
-                rows.push(root.saleRow(root.formatShort(sales[i].isk), root.escaped(sales[i].name),
-                                       "\u00d7" + sales[i].quantity.toLocaleString(Qt.locale("en_US"), 'f', 0)));
+                rows.push(root.saleRow(root.formatShort(sales[i].isk), root.escaped(root.shortName(sales[i].name)),
+                                       "\u00d7" + root.formatUnits(sales[i].quantity)));
             } else {
                 restIsk += sales[i].isk;
             }
@@ -196,9 +196,23 @@ PlasmoidItem {
         return text;
     }
 
+    // Every cell in the style's nowrap: Qt's tooltip text ignores the nowrap attribute, and squeezed
+    // figures then broke a character to a line
     function saleRow(isk, name, units) {
-        return "<tr><td align='right' nowrap>" + isk + "</td><td style='white-space:nowrap'>&nbsp;&nbsp;" + name
-               + "</td><td align='right' nowrap>&nbsp;&nbsp;" + units + "</td></tr>";
+        return "<tr><td align='right' style='white-space:nowrap'>" + isk + "</td><td style='white-space:nowrap'>&nbsp;&nbsp;" + name
+               + "</td><td align='right' style='white-space:nowrap'>&nbsp;&nbsp;" + units + "</td></tr>";
+    }
+
+    // Long names cut short, so a row fits the tooltip's width
+    readonly property int nameChars: 34
+    function shortName(name) {
+        return name.length > root.nameChars ? name.substring(0, root.nameChars - 1).trim() + "\u2026" : name;
+    }
+
+    // Units in full below 100,000; above, short like the ISK ("49.7M")
+    readonly property int fullUnitsBelow: 100000
+    function formatUnits(units) {
+        return units < root.fullUnitsBelow ? units.toLocaleString(Qt.locale("en_US"), 'f', 0) : root.formatShort(units);
     }
 
     // Item names go into the tooltip's table as text, not markup, and on one line
