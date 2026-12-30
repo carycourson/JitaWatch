@@ -40,31 +40,33 @@ Its style is borrowed from [NovaWeather](https://github.com/carycourson/NovaWeat
 
 ## 📦 Installation
 
-1. Clone this repository.
+1. Download [JitaWatch.zip](https://github.com/carycourson/JitaWatch/releases/latest/download/JitaWatch.zip) from the latest release.
+
+2. Unzip it.
 
 ```
-git clone https://github.com/carycourson/JitaWatch.git
+unzip JitaWatch.zip
 ```
 
-2. Run the installer.
+3. Run the installer.
 
 ```
 cd JitaWatch
 ./install.sh
 ```
 
-3. Right-click the desktop and choose Enter Edit Mode.
+4. Right-click the desktop and choose Enter Edit Mode.
 
-4. Click Add Widgets, search for JitaWatch, and drag it onto the desktop.
+5. Click Add Widgets, search for JitaWatch, and drag it onto the desktop.
 
 The widget starts with the eight minerals at the Amarr trade hub. Change that in the next section.
 
 **Updating**
 
-1. Pull the latest version.
+1. Download the latest [JitaWatch.zip](https://github.com/carycourson/JitaWatch/releases/latest/download/JitaWatch.zip) and unzip it over the old copy.
 
 ```
-git pull
+unzip -o JitaWatch.zip
 ```
 
 2. Run the installer again.
