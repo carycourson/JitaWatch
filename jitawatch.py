@@ -596,6 +596,7 @@ def read_own(db, login, now, problems):
         corporation_id = esi_get(f"/characters/{pilot_id}/")["corporation_id"]
         read_own_orders(db, pilot_id, corporation_id, token, problems)
         read_own_transactions(db, pilot_id, corporation_id, token, problems)
+        read_corporation_balance(db, corporation_id, token, problems)
         corporation = lookup_names([corporation_id]).get(corporation_id, "")
         save_state(db, "fetched", now)
         save_state(db, "character_id", pilot_id)
@@ -660,6 +661,16 @@ def read_own_transactions(db, pilot_id, corporation_id, token, problems):
                 save_transaction(db, "corp", 0, transaction)
     except urllib.error.HTTPError as error:
         problems.append(f"the pilot's own wallet wasn't given: {why_refused(error)}")
+
+
+# The ISK in the corporation's wallet, all divisions together. When it isn't
+# given, the balance from the last read stays.
+def read_corporation_balance(db, corporation_id, token, problems):
+    try:
+        divisions = esi_get(f"/corporations/{corporation_id}/wallets/", token)
+        save_state(db, "corporation_balance", sum(division["balance"] for division in divisions))
+    except urllib.error.HTTPError as error:
+        problems.append(f"the corporation's balance wasn't given: {why_refused(error)}")
 
 
 # A transaction already saved is left alone
@@ -738,9 +749,11 @@ def build_own_view(db, login, now, problems):
             "is_buy": bool(sale["is_buy"]),
         })
 
+    balance = state.get("corporation_balance")
     return {
         "pilot": login["name"],
         "corporation": state.get("corporation", ""),
+        "corporation_balance": None if balance is None else float(balance),
         "read": int(state.get("fetched", 0)),
         "orders": shown_orders,
         "sales": shown_sales,
@@ -931,6 +944,8 @@ def print_market(market):
     if own is not None:
         print()
         print(f"{own['corporation']} and {own['pilot']}")
+        if own["corporation_balance"] is not None:
+            print(f"Corp Wallet: {own['corporation_balance']:,.2f} ISK")
         print("Open orders")
         for order in own["orders"]:
             side = "buy " if order["is_buy"] else "sell"

@@ -237,6 +237,12 @@ PlasmoidItem {
         return n.toFixed(0);
     }
 
+    // The whole balance without cents, with the separators of the computer's own locale
+    function formatBalance(value) {
+        if (value === null || value === undefined) return "--";
+        return Math.floor(Number(value)).toLocaleString(Qt.locale(), 'f', 0);
+    }
+
     // "Mon" and "Dec 14" go in separate columns so the dates line up
     function dayName(stamp) {
         return Qt.formatDate(new Date(stamp), "ddd");
@@ -406,6 +412,13 @@ PlasmoidItem {
                     PlasmaComponents.Label {
                         text: root.account ? (root.account.corporation || root.account.pilot) : ""
                         color: "white"; font.pixelSize: 14; font.family: "DejaVu Sans"
+                        width: parent.width; wrapMode: Text.NoWrap; elide: Text.ElideRight
+                    }
+                    PlasmaComponents.Label {
+                        readonly property var balance: root.account ? root.account.corporation_balance : null
+                        visible: balance !== null && balance !== undefined
+                        text: "Corp Wallet: " + root.formatBalance(balance) + " ISK"
+                        color: "white"; font.pixelSize: 12; font.family: "DejaVu Sans"
                         width: parent.width; wrapMode: Text.NoWrap; elide: Text.ElideRight
                     }
                     PlasmaComponents.Label {

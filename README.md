@@ -14,6 +14,8 @@ Its style is borrowed from [NovaWeather](https://github.com/carycourson/NovaWeat
 
 * No Login for Prices: Prices come from CCP's public API (ESI). You only log in if you want your own orders and sales.
 
+* Corp Wallet: The ISK in your corporation's wallet, all seven divisions together.
+
 * Your Open Orders: Price (in thousands) and units left for your corporation's orders and your own. A price turns orange with an arrow (▼ or ▲) when someone at the same station has beaten it. Days shows how long since you last sold the item, then how long since anyone in the region last bought it from a seller (ours/market). Hover over an order for the full name, the full price, the best buy order and the sales behind those two numbers.
 
 * Sold Since Downtime: ISK sold per day for the last seven days. A day runs from one downtime to the next, so the top line is today so far. Hover over a day to see what sold, largest first.
